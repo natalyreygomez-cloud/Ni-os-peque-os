@@ -1,0 +1,1101 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Aprende con Blu 🐬</title>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka+One&family=Nunito:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+<style>
+:root{
+  --deep:#03183a;--mid:#0a3d7a;--bright:#0288d1;--light:#29b6f6;
+  --gold:#ffc107;--green:#00c853;--red:#f44336;--white:#fff;
+}
+*{box-sizing:border-box;margin:0;padding:0;}
+html,body{width:100%;height:100%;overflow:hidden;}
+body{font-family:'Nunito',sans-serif;background:var(--deep);}
+#ocean-canvas{position:fixed;top:0;left:0;width:100%;height:100%;z-index:0;pointer-events:none;}
+#game{position:relative;z-index:1;width:100%;min-height:100vh;display:flex;align-items:center;justify-content:center;}
+.screen{display:none;width:100%;min-height:100vh;flex-direction:column;align-items:center;justify-content:center;padding:24px 20px;position:relative;}
+.screen.active{display:flex;}
+
+/* ── INTRO ── */
+#intro{background:linear-gradient(180deg,#03183a 0%,#0a3d7a 45%,#1565c0 80%,#0288d1 100%);}
+.blu-splash{width:160px;height:160px;border-radius:50%;background:radial-gradient(circle at 40% 35%,rgba(255,255,255,.35),transparent 60%),linear-gradient(135deg,#29b6f6,#0277bd);display:flex;align-items:center;justify-content:center;font-size:88px;line-height:1;box-shadow:0 0 0 12px rgba(41,182,246,.2),0 0 0 24px rgba(41,182,246,.1),0 20px 60px rgba(0,0,0,.5);animation:bluFloat 3s ease-in-out infinite;margin-bottom:28px;position:relative;z-index:2;}
+@keyframes bluFloat{0%,100%{transform:translateY(0) rotate(-4deg);}50%{transform:translateY(-20px) rotate(4deg);}}
+.game-logo{font-family:'Fredoka One',sans-serif;font-size:52px;color:#fff;text-shadow:0 6px 20px rgba(0,0,0,.4);position:relative;z-index:2;margin-bottom:6px;letter-spacing:1px;}
+.game-logo span{color:var(--gold);}
+.game-tagline{font-size:15px;color:#90caf9;font-weight:700;margin-bottom:36px;position:relative;z-index:2;}
+.feature-chips{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;margin-bottom:36px;position:relative;z-index:2;}
+.chip{background:rgba(255,255,255,.1);border:1.5px solid rgba(255,255,255,.2);border-radius:50px;padding:7px 16px;color:#e1f5fe;font-size:12px;font-weight:800;backdrop-filter:blur(8px);}
+.btn-primary{font-family:'Fredoka One',sans-serif;font-size:22px;background:linear-gradient(135deg,var(--gold),#ff8f00);color:var(--deep);border:none;border-radius:60px;padding:18px 52px;cursor:pointer;box-shadow:0 8px 0 #e65100,0 16px 32px rgba(255,193,7,.35);transition:all .15s;position:relative;z-index:2;}
+.btn-primary:hover{transform:translateY(-4px);box-shadow:0 12px 0 #e65100,0 22px 40px rgba(255,193,7,.45);}
+.btn-primary:active{transform:translateY(4px);box-shadow:0 4px 0 #e65100;}
+.wave-deco{position:absolute;bottom:0;left:0;width:100%;height:90px;overflow:hidden;pointer-events:none;}
+.wave-deco svg{width:100%;height:100%;}
+
+/* ── LEVEL SELECT ── */
+#level-select{background:linear-gradient(180deg,#03183a 0%,#0a3d7a 60%,#0288d1 100%);}
+.ls-header{text-align:center;margin-bottom:30px;position:relative;z-index:2;}
+.ls-header h2{font-family:'Fredoka One',sans-serif;font-size:30px;color:#fff;}
+.ls-header p{font-size:14px;color:#90caf9;font-weight:700;margin-top:6px;}
+.level-grid{display:flex;gap:16px;flex-wrap:wrap;justify-content:center;position:relative;z-index:2;max-width:540px;}
+.lcard{background:rgba(255,255,255,.07);border:2px solid rgba(255,255,255,.15);border-radius:24px;padding:26px 22px;cursor:pointer;transition:all .25s;color:#fff;min-width:140px;text-align:center;backdrop-filter:blur(10px);}
+.lcard:hover{transform:translateY(-8px) scale(1.03);border-color:rgba(255,255,255,.4);box-shadow:0 20px 50px rgba(0,0,0,.3);}
+.lcard.l1{border-color:#81c784;}.lcard.l2{border-color:#ffd54f;}.lcard.l3{border-color:rgba(100,180,255,.6);}
+.lcard-icon{width:72px;height:72px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:36px;margin:0 auto 14px;}
+.l1 .lcard-icon{background:linear-gradient(135deg,#43a047,#66bb6a);}
+.l2 .lcard-icon{background:linear-gradient(135deg,#f9a825,#fdd835);}
+.l3 .lcard-icon{background:linear-gradient(135deg,#1565c0,#29b6f6);}
+.lcard-name{font-family:'Fredoka One',sans-serif;font-size:20px;margin-bottom:4px;}
+.lcard-age{font-size:12px;opacity:.7;font-weight:700;}
+.lcard-badge{display:inline-block;border-radius:20px;padding:4px 12px;font-size:11px;font-weight:800;margin-top:10px;}
+.l1 .lcard-badge{background:rgba(129,199,132,.25);color:#c8e6c9;}
+.l2 .lcard-badge{background:rgba(253,216,53,.25);color:#fff9c4;}
+.l3 .lcard-badge{background:rgba(100,181,246,.25);color:#e3f2fd;}
+
+/* ── GAME ── */
+#game-screen{background:linear-gradient(180deg,#03183a 0%,#0a3d7a 55%,#0277bd 100%);justify-content:flex-start;padding-top:20px;}
+.hud{width:100%;max-width:560px;display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;position:relative;z-index:2;}
+.hud-pill{background:rgba(255,255,255,.1);border:1.5px solid rgba(255,255,255,.2);border-radius:50px;padding:7px 16px;color:#e1f5fe;font-size:13px;font-weight:800;backdrop-filter:blur(6px);}
+.hud-score{background:rgba(255,193,7,.15);border:1.5px solid var(--gold);color:var(--gold);}
+.hud-lives{display:flex;gap:4px;align-items:center;}
+.heart{font-size:20px;transition:all .3s;}
+.heart.lost{opacity:.2;filter:grayscale(1);transform:scale(.7);}
+.prog-track{width:100%;max-width:560px;background:rgba(255,255,255,.1);border-radius:50px;height:12px;margin-bottom:18px;position:relative;z-index:2;overflow:hidden;}
+.prog-fill{height:12px;background:linear-gradient(90deg,#69f0ae,#00e5ff);border-radius:50px;transition:width .6s cubic-bezier(.4,0,.2,1);}
+.qcard{background:#fff;border-radius:28px;width:100%;max-width:560px;margin-bottom:14px;position:relative;z-index:2;box-shadow:0 20px 60px rgba(0,0,0,.4);overflow:hidden;}
+.qcard-img-area{width:100%;height:150px;background:linear-gradient(135deg,#e3f2fd,#bbdefb);display:flex;align-items:center;justify-content:center;position:relative;overflow:hidden;}
+.qcard-img-area .scene-emoji{font-size:80px;filter:drop-shadow(0 8px 20px rgba(0,0,0,.15));animation:imgFloat 3s ease-in-out infinite;}
+@keyframes imgFloat{0%,100%{transform:translateY(0);}50%{transform:translateY(-10px);}}
+.img-label{position:absolute;bottom:10px;right:12px;background:rgba(255,255,255,.9);border-radius:20px;padding:4px 12px;font-size:11px;font-weight:900;color:var(--mid);}
+.qcard-body{padding:20px 22px 22px;}
+.q-type-badge{font-size:11px;font-weight:900;letter-spacing:1px;text-transform:uppercase;color:var(--bright);margin-bottom:8px;opacity:.8;}
+.q-text{font-size:17px;font-weight:900;color:#1a2a5e;line-height:1.35;margin-bottom:14px;}
+.blu-hint{display:flex;align-items:flex-start;gap:8px;background:#e3f2fd;border-radius:12px;padding:10px 14px;margin-bottom:16px;font-size:13px;color:#1565c0;font-weight:700;}
+.blu-hint-icon{font-size:22px;flex-shrink:0;}
+
+/* ── CHOICE GRID ── */
+.opts-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
+.opt-btn{background:#f0f8ff;border:2.5px solid #b3e5fc;border-radius:16px;padding:14px 10px;font-size:14px;font-weight:800;color:#0d2b5e;cursor:pointer;transition:all .2s;display:flex;flex-direction:column;align-items:center;gap:8px;font-family:'Nunito',sans-serif;}
+.opt-btn:hover:not(:disabled){border-color:var(--bright);background:#e1f5fe;transform:scale(1.04);}
+.opt-btn:disabled{cursor:default;}
+.opt-emoji{font-size:38px;line-height:1;}
+.opt-label{font-size:13px;font-weight:800;text-align:center;line-height:1.2;}
+.opt-btn.correct{background:linear-gradient(135deg,#e8f5e9,#c8e6c9)!important;border-color:#43a047!important;color:#1b5e20!important;animation:popRight .4s;}
+.opt-btn.wrong{background:linear-gradient(135deg,#ffebee,#ffcdd2)!important;border-color:#e53935!important;color:#b71c1c!important;animation:shake .4s;}
+@keyframes popRight{0%,100%{transform:scale(1);}50%{transform:scale(1.1);}}
+@keyframes shake{0%,100%{transform:translateX(0);}25%{transform:translateX(-8px);}75%{transform:translateX(8px);}}
+
+/* FLAG display in choice */
+.flag-box{width:72px;height:48px;border-radius:8px;overflow:hidden;box-shadow:0 2px 8px rgba(0,0,0,.18);display:flex;align-items:center;justify-content:center;}
+.flag-box svg{width:100%;height:100%;}
+
+/* ── DRAG & DROP ── */
+.dnd-items-row{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;margin-bottom:18px;}
+.dnd-item{background:#fff;border:2.5px solid #b3e5fc;border-radius:14px;padding:10px 16px;font-size:14px;font-weight:800;color:#0d2b5e;cursor:grab;user-select:none;transition:all .2s;display:flex;align-items:center;gap:8px;box-shadow:0 4px 12px rgba(0,0,0,.08);}
+.dnd-item:hover{border-color:var(--bright);background:#e1f5fe;transform:translateY(-3px);}
+.dnd-item.dragging{opacity:.45;transform:scale(.93);cursor:grabbing;}
+.dnd-item.placed{opacity:.3;pointer-events:none;border-style:dashed;}
+.di-emoji{font-size:26px;}
+.dnd-targets{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;}
+.dnd-target{background:rgba(2,136,209,.06);border:2.5px dashed #90caf9;border-radius:16px;min-width:100px;min-height:80px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;padding:10px 8px;transition:all .2s;position:relative;}
+.dnd-target.drag-over{border-color:var(--bright);background:rgba(2,136,209,.15);transform:scale(1.05);}
+.dnd-target.correct-drop{border-color:#43a047;background:rgba(67,160,71,.12);border-style:solid;}
+.dnd-target.wrong-drop{border-color:#e53935;background:rgba(229,57,53,.08);border-style:solid;animation:shake .4s;}
+.dt-icon{font-size:28px;}
+.dt-label{font-size:11px;font-weight:900;color:#5c7a9e;text-align:center;}
+.dt-placed{font-size:22px;margin-top:2px;}
+.touch-hint{font-size:12px;color:rgba(255,255,255,.5);font-weight:700;margin-top:4px;position:relative;z-index:2;}
+
+/* ── BLU FEEDBACK ── */
+.blu-feedback{width:100%;max-width:560px;border-radius:20px;padding:16px 18px;display:none;align-items:flex-start;gap:14px;position:relative;z-index:2;margin-bottom:10px;animation:slideUp .3s ease;}
+@keyframes slideUp{from{opacity:0;transform:translateY(10px);}to{opacity:1;transform:translateY(0);}}
+.blu-feedback.show{display:flex;}
+.blu-feedback.fb-correct{background:linear-gradient(135deg,#e8f5e9,#c8e6c9);border:2px solid #43a047;}
+.blu-feedback.fb-wrong{background:linear-gradient(135deg,#e3f2fd,#bbdefb);border:2px solid #1976d2;}
+.bf-avi{width:52px;height:52px;border-radius:50%;flex-shrink:0;background:linear-gradient(135deg,#29b6f6,#0277bd);display:flex;align-items:center;justify-content:center;font-size:28px;box-shadow:0 4px 12px rgba(0,0,0,.2);}
+.bf-body{flex:1;text-align:left;}
+.bf-tag{font-size:11px;font-weight:900;text-transform:uppercase;letter-spacing:1px;margin-bottom:4px;}
+.fb-correct .bf-tag{color:#2e7d32;}.fb-wrong .bf-tag{color:#1565c0;}
+.bf-msg{font-size:14px;font-weight:700;line-height:1.45;}
+.fb-correct .bf-msg{color:#1b5e20;}.fb-wrong .bf-msg{color:#0d47a1;}
+
+/* ── LEVEL COMPLETE ── */
+#level-complete{background:linear-gradient(160deg,#03183a 0%,#0d2b5e 60%,#1565c0 100%);}
+.lc-wrap{position:relative;z-index:2;text-align:center;max-width:420px;width:100%;}
+.lc-blu{font-size:90px;animation:celebrate .7s ease-in-out infinite alternate;display:block;margin-bottom:10px;}
+@keyframes celebrate{from{transform:rotate(-12deg) scale(.95);}to{transform:rotate(12deg) scale(1.05);}}
+.lc-title{font-family:'Fredoka One',sans-serif;font-size:34px;color:var(--gold);margin-bottom:6px;}
+.star-row{font-size:46px;margin:12px 0;letter-spacing:8px;}
+.lc-card{background:rgba(255,255,255,.08);border:1.5px solid rgba(255,255,255,.2);border-radius:24px;padding:22px;backdrop-filter:blur(12px);margin:14px 0;}
+.lc-stats{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:14px;}
+.stat-box{background:rgba(255,255,255,.07);border-radius:16px;padding:14px 10px;}
+.stat-box .sv{font-family:'Fredoka One',sans-serif;font-size:32px;color:var(--gold);}
+.stat-box .sl{font-size:12px;font-weight:800;color:#90caf9;margin-top:4px;}
+.lc-score-text{font-size:14px;color:#e1f5fe;font-weight:700;}
+.btn-row{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;margin-top:14px;}
+.btn-secondary{font-family:'Fredoka One',sans-serif;font-size:17px;background:linear-gradient(135deg,#69f0ae,#00c853);color:#0a2a0a;border:none;border-radius:50px;padding:14px 32px;cursor:pointer;box-shadow:0 5px 0 #007b2e;transition:all .15s;}
+.btn-secondary:hover{transform:translateY(-3px);box-shadow:0 8px 0 #007b2e;}
+.btn-ghost{font-family:'Fredoka One',sans-serif;font-size:16px;background:rgba(255,255,255,.1);color:#fff;border:1.5px solid rgba(255,255,255,.25);border-radius:50px;padding:12px 26px;cursor:pointer;transition:all .15s;}
+.btn-ghost:hover{background:rgba(255,255,255,.2);}
+
+/* confetti */
+.confetti-container{position:fixed;top:0;left:0;width:100%;height:100%;pointer-events:none;z-index:10;overflow:hidden;}
+.conf-piece{position:absolute;border-radius:2px;animation:confFall linear forwards;}
+@keyframes confFall{0%{transform:translateY(-20px) rotate(0deg);opacity:1;}100%{transform:translateY(100vh) rotate(720deg);opacity:0;}}
+
+/* ── FINAL SCREEN ── */
+#final-screen{background:linear-gradient(160deg,#03183a 0%,#1a237e 50%,#311b92 100%);overflow-y:auto;}
+.final-inner{position:relative;z-index:2;text-align:center;max-width:480px;width:100%;padding-bottom:30px;}
+.final-blu{font-size:100px;animation:celebrate .6s ease-in-out infinite alternate;display:block;margin-bottom:6px;}
+.final-stars-row{font-size:38px;letter-spacing:6px;margin-bottom:10px;animation:starPop .5s ease both;}
+@keyframes starPop{0%{transform:scale(0);opacity:0;}80%{transform:scale(1.2);}100%{transform:scale(1);opacity:1;}}
+.final-congrats{font-family:'Fredoka One',sans-serif;font-size:34px;color:#fff;margin-bottom:6px;text-shadow:0 4px 20px rgba(100,140,255,.5);}
+.final-congrats span{color:var(--gold);}
+.final-badge{display:inline-block;background:linear-gradient(135deg,var(--gold),#ff8f00);color:var(--deep);font-family:'Fredoka One',sans-serif;font-size:14px;border-radius:50px;padding:7px 22px;margin-bottom:14px;box-shadow:0 4px 16px rgba(255,193,7,.4);}
+.final-score-big{font-family:'Fredoka One',sans-serif;font-size:52px;color:var(--gold);margin-bottom:2px;text-shadow:0 4px 20px rgba(255,193,7,.5);}
+.final-score-sub{font-size:13px;color:#90caf9;font-weight:700;margin-bottom:22px;}
+.final-divider{width:60px;height:3px;background:linear-gradient(90deg,var(--gold),#00e5ff);border-radius:10px;margin:0 auto 20px;}
+.final-reflections{background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.12);border-radius:24px;padding:22px;margin-bottom:20px;text-align:left;}
+.final-refl-title{font-family:'Fredoka One',sans-serif;font-size:17px;color:#fff;text-align:center;margin-bottom:16px;}
+.refl-block{border-radius:16px;padding:16px 18px;margin-bottom:10px;}
+.refl-kids{background:linear-gradient(135deg,rgba(105,240,174,.12),rgba(0,200,83,.08));border-left:4px solid #69f0ae;}
+.refl-parents{background:linear-gradient(135deg,rgba(100,181,246,.12),rgba(25,118,210,.08));border-left:4px solid #64b5f6;}
+.refl-impact{background:linear-gradient(135deg,rgba(255,193,7,.1),rgba(255,143,0,.07));border-left:4px solid var(--gold);}
+.refl-block-title{font-size:11px;font-weight:900;text-transform:uppercase;letter-spacing:1px;margin-bottom:8px;}
+.refl-kids .refl-block-title{color:#69f0ae;}
+.refl-parents .refl-block-title{color:#64b5f6;}
+.refl-impact .refl-block-title{color:var(--gold);}
+.refl-block p{font-size:13px;font-weight:700;line-height:1.65;color:rgba(255,255,255,.88);}
+.final-quote{font-family:'Fredoka One',sans-serif;font-size:15px;color:rgba(255,255,255,.45);margin-bottom:20px;font-style:italic;}
+.music-btn{position:fixed;top:16px;right:16px;z-index:100;width:42px;height:42px;border-radius:50%;background:rgba(255,255,255,.15);border:1.5px solid rgba(255,255,255,.3);color:#fff;font-size:18px;cursor:pointer;display:flex;align-items:center;justify-content:center;backdrop-filter:blur(8px);transition:all .2s;}
+.music-btn:hover{background:rgba(255,255,255,.25);}
+.music-btn.muted{opacity:.4;}
+#game-screen .inner-scroll{width:100%;display:flex;flex-direction:column;align-items:center;max-height:calc(100vh - 20px);overflow-y:auto;padding-bottom:16px;scrollbar-width:none;}
+#game-screen .inner-scroll::-webkit-scrollbar{display:none;}
+
+/* ── FLAGS via inline SVG ── */
+.flag-svg{width:72px;height:48px;border-radius:8px;overflow:hidden;display:block;box-shadow:0 2px 8px rgba(0,0,0,.22);}
+
+@media(max-width:420px){
+  .game-logo{font-size:38px;}
+  .blu-splash{width:120px;height:120px;font-size:66px;}
+  .qcard-img-area{height:120px;}
+  .opt-emoji{font-size:30px;}
+  .flag-svg{width:56px;height:38px;}
+}
+</style>
+</head>
+<body>
+<canvas id="ocean-canvas"></canvas>
+<button class="music-btn" id="music-btn" onclick="toggleMusic()" title="Música">🎵</button>
+<div class="confetti-container" id="confetti-container"></div>
+
+<div id="game">
+
+<!-- ════════════ INTRO ════════════ -->
+<div id="intro" class="screen active">
+  <div class="blu-splash">🐬</div>
+  <div class="game-logo">Aprende con <span>Blu</span></div>
+  <div class="game-tagline">¡Tu delfín amigo te guía en cada misión! 🌊</div>
+  <div class="feature-chips">
+    <div class="chip">🎨 Colores &amp; Formas</div>
+    <div class="chip">🌍 Banderas del mundo</div>
+    <div class="chip">🖱️ Arrastra y Suelta</div>
+    <div class="chip">🏆 3 Niveles de reto</div>
+  </div>
+  <button class="btn-primary" onclick="showLevelSelect()">¡Comenzar aventura! 🌊</button>
+  <div class="wave-deco">
+    <svg viewBox="0 0 1440 90" preserveAspectRatio="none">
+      <path d="M0,60 C240,90 480,20 720,50 C960,80 1200,30 1440,60 L1440,90 L0,90 Z" fill="rgba(41,182,246,.25)"/>
+      <path d="M0,70 C200,40 500,90 720,65 C940,40 1200,80 1440,55 L1440,90 L0,90 Z" fill="rgba(41,182,246,.15)"/>
+    </svg>
+  </div>
+</div>
+
+<!-- ════════════ LEVEL SELECT ════════════ -->
+<div id="level-select" class="screen">
+  <div class="ls-header">
+    <h2>¿Cuántos años tiene tu pequeño? 🐬</h2>
+    <p>Blu preparó misiones especiales para cada edad</p>
+  </div>
+  <div class="level-grid">
+    <div class="lcard l1" onclick="startLevel(1)">
+      <div class="lcard-icon">🌱</div>
+      <div class="lcard-name">Nivel 1</div>
+      <div class="lcard-age">1 — 2 años</div>
+      <div class="lcard-badge">Colores y sentidos</div>
+    </div>
+    <div class="lcard l2" onclick="startLevel(2)">
+      <div class="lcard-icon">⭐</div>
+      <div class="lcard-name">Nivel 2</div>
+      <div class="lcard-age">3 — 4 años</div>
+      <div class="lcard-badge">Formas y transportes</div>
+    </div>
+    <div class="lcard l3" onclick="startLevel(3)">
+      <div class="lcard-icon">🚀</div>
+      <div class="lcard-name">Nivel 3</div>
+      <div class="lcard-age">5 — 6 años</div>
+      <div class="lcard-badge">Banderas e inglés</div>
+    </div>
+  </div>
+  <div class="wave-deco">
+    <svg viewBox="0 0 1440 90" preserveAspectRatio="none">
+      <path d="M0,60 C240,90 480,20 720,50 C960,80 1200,30 1440,60 L1440,90 L0,90 Z" fill="rgba(41,182,246,.2)"/>
+    </svg>
+  </div>
+</div>
+
+<!-- ════════════ GAME SCREEN ════════════ -->
+<div id="game-screen" class="screen">
+  <div class="inner-scroll">
+    <div class="hud">
+      <div class="hud-pill" id="lvl-pill">Nivel 1 · Misión 1/6</div>
+      <div class="hud-lives" id="hud-lives">
+        <span class="heart" id="h1">❤️</span>
+        <span class="heart" id="h2">❤️</span>
+        <span class="heart" id="h3">❤️</span>
+      </div>
+      <div class="hud-pill hud-score" id="score-pill">⭐ 0 pts</div>
+    </div>
+    <div class="prog-track"><div class="prog-fill" id="prog-fill" style="width:0%"></div></div>
+    <div class="qcard" id="qcard">
+      <div class="qcard-img-area" id="q-img-area"></div>
+      <div class="qcard-body">
+        <div class="q-type-badge" id="q-type">Pregunta</div>
+        <div class="q-text" id="q-text"></div>
+        <div class="blu-hint" id="blu-hint" style="display:none">
+          <span class="blu-hint-icon">🐬</span>
+          <span id="blu-hint-text"></span>
+        </div>
+        <div class="opts-grid" id="opts"></div>
+        <div id="dnd-area" style="display:none"></div>
+      </div>
+    </div>
+    <div class="blu-feedback" id="blu-fb">
+      <div class="bf-avi">🐬</div>
+      <div class="bf-body">
+        <div class="bf-tag" id="fb-label"></div>
+        <div class="bf-msg" id="fb-text"></div>
+      </div>
+    </div>
+    <div class="touch-hint" id="touch-hint"></div>
+  </div>
+</div>
+
+<!-- ════════════ LEVEL COMPLETE ════════════ -->
+<div id="level-complete" class="screen">
+  <div class="lc-wrap">
+    <span class="lc-blu">🐬</span>
+    <div class="lc-title" id="lc-title">¡Nivel Superado!</div>
+    <div class="star-row" id="lc-stars">⭐⭐⭐</div>
+    <div class="lc-card">
+      <div class="lc-stats">
+        <div class="stat-box"><div class="sv" id="stat-pts">60</div><div class="sl">Puntos</div></div>
+        <div class="stat-box"><div class="sv" id="stat-acc">100%</div><div class="sl">Precisión</div></div>
+      </div>
+      <div class="lc-score-text" id="lc-score"></div>
+    </div>
+    <div class="btn-row">
+      <button class="btn-secondary" id="btn-next" onclick="nextLevel()">Siguiente nivel 🐬</button>
+      <button class="btn-ghost" onclick="showLevelSelect()">Elegir nivel</button>
+    </div>
+  </div>
+</div>
+
+<!-- ════════════ FINAL SCREEN ════════════ -->
+<div id="final-screen" class="screen">
+  <div class="final-inner">
+    <span class="final-blu">🐬</span>
+    <div class="final-stars-row">⭐⭐⭐</div>
+    <div class="final-congrats">¡Felicita<span>ciones</span>!</div>
+    <div class="final-badge">🏆 ¡Misión completada con Blu!</div>
+    <div class="final-score-big" id="final-total-score">180 pts</div>
+    <div class="final-score-sub">¡Superaste los 3 niveles! Eres un explorador increíble 🌊</div>
+    <div class="final-divider"></div>
+    <div class="final-reflections">
+      <div class="final-refl-title">💬 ¿Qué lograste hoy?</div>
+      <div class="refl-block refl-kids">
+        <div class="refl-block-title">🌟 Para ti, pequeño explorador</div>
+        <p>¡Lo hiciste! Aprendiste colores, formas, transportes, banderas y palabras en inglés. Cada vez que juegas, tu cerebro se hace más fuerte. ¡Blu está muy orgulloso de ti! 🐬💚</p>
+      </div>
+      <div class="refl-block refl-parents">
+        <div class="refl-block-title">💙 Para mamá, papá o quien acompaña</div>
+        <p>Jugar juntos es una de las formas más poderosas de estimular a un niño. Este juego fortalece el lenguaje, la memoria visual y la atención en edades clave de 1 a 6 años. El tiempo que dedicaron hoy es una inversión real en su desarrollo. 🙏</p>
+      </div>
+      <div class="refl-block refl-impact">
+        <div class="refl-block-title">🌍 ¿En qué ayuda este juego?</div>
+        <p>Aprende con Blu conecta el juego con el aprendizaje real: estimula el reconocimiento de colores y formas, amplía el vocabulario, introduce el inglés de forma natural y despierta la curiosidad por el mundo. Porque aprender jugando no es solo diversión, es la base de todo lo que viene después. ✨</p>
+      </div>
+    </div>
+    <div class="final-quote">"Dime y lo olvido, enséñame y lo recuerdo, involúcrame y lo aprendo." — Benjamin Franklin</div>
+    <button class="btn-primary" onclick="restartGame()" style="position:relative;z-index:2;">Jugar de nuevo 🔄</button>
+  </div>
+</div>
+
+</div><!-- #game -->
+
+<script>
+// ══════════════════════════════════════════
+// INLINE FLAG SVGs (no external dependencies)
+// ══════════════════════════════════════════
+const FLAGS = {
+  CO: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 3 2"><rect width="3" height="2" fill="#ce1126"/><rect width="3" height="1.33" fill="#fcd116"/><rect width="3" height=".67" y=".67" fill="#003893"/></svg>`,
+  BR: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 4 3"><rect width="4" height="3" fill="#009c3b"/><polygon points="2,0.3 3.8,1.5 2,2.7 0.2,1.5" fill="#fedf00"/><circle cx="2" cy="1.5" r="0.65" fill="#002776"/><rect x="1.3" y="1.42" width="1.4" height="0.16" fill="#fff" transform="rotate(-10 2 1.5)"/></svg>`,
+  AR: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 3 2"><rect width="3" height="2" fill="#74acdf"/><rect y=".67" width="3" height=".67" fill="#fff"/><circle cx="1.5" cy="1" r="0.18" fill="#f6b40e"/></svg>`,
+  MX: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 3 2"><rect width="3" height="2" fill="#fff"/><rect width="1" height="2" fill="#006847"/><rect x="2" width="1" height="2" fill="#ce1126"/><circle cx="1.5" cy="1" r="0.2" fill="#a0522d" opacity=".7"/></svg>`,
+  CL: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 3 2"><rect width="3" height="2" fill="#d52b1e"/><rect width="3" height="1" fill="#fff"/><rect width="1" height="1" fill="#0039a6"/><polygon points="0.5,0.18 0.62,0.55 0.97,0.55 0.68,0.77 0.79,1.14 0.5,0.92 0.21,1.14 0.32,0.77 0.03,0.55 0.38,0.55" fill="#fff"/></svg>`,
+  ES: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 3 2"><rect width="3" height="2" fill="#c60b1e"/><rect y=".5" width="3" height="1" fill="#ffc400"/></svg>`,
+  JP: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 3 2"><rect width="3" height="2" fill="#fff"/><circle cx="1.5" cy="1" r="0.6" fill="#bc002d"/></svg>`,
+  CA: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 3 2"><rect width="3" height="2" fill="#fff"/><rect width=".75" height="2" fill="#FF0000"/><rect x="2.25" width=".75" height="2" fill="#FF0000"/><polygon points="1.5,0.35 1.62,0.68 1.97,0.68 1.69,0.88 1.8,1.21 1.5,1.01 1.2,1.21 1.31,0.88 1.03,0.68 1.38,0.68" fill="#FF0000"/></svg>`,
+  US: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 7.41 4"><rect width="7.41" height="4" fill="#B22234"/><rect y=".31" width="7.41" height=".31" fill="#fff"/><rect y=".92" width="7.41" height=".31" fill="#fff"/><rect y="1.54" width="7.41" height=".31" fill="#fff"/><rect y="2.15" width="7.41" height=".31" fill="#fff"/><rect y="2.77" width="7.41" height=".31" fill="#fff"/><rect y="3.38" width="7.41" height=".31" fill="#fff"/><rect width="2.97" height="2.15" fill="#3C3B6E"/></svg>`,
+  FR: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 3 2"><rect width="3" height="2" fill="#ED2939"/><rect width="2" height="2" fill="#fff"/><rect width="1" height="2" fill="#002395"/></svg>`,
+  DE: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 5 3"><rect width="5" height="3" fill="#FFCE00"/><rect width="5" height="2" fill="#D00"/><rect width="5" height="1" fill="#000"/></svg>`,
+  IT: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 3 2"><rect width="3" height="2" fill="#CE2B37"/><rect width="2" height="2" fill="#fff"/><rect width="1" height="2" fill="#009246"/></svg>`,
+};
+
+function flagHTML(code) {
+  return `<svg class="flag-svg" viewBox="0 0 3 2" xmlns="http://www.w3.org/2000/svg">${FLAGS[code] ? FLAGS[code].replace(/<svg[^>]*>/,'').replace('</svg>','') : '<rect width="3" height="2" fill="#aaa"/>'}</svg>`;
+}
+// Better: render actual flag SVGs inline
+function flagEl(code) {
+  const wrap = document.createElement('div');
+  wrap.style.cssText = 'width:72px;height:48px;border-radius:8px;overflow:hidden;box-shadow:0 2px 8px rgba(0,0,0,.22);flex-shrink:0;';
+  wrap.innerHTML = FLAGS[code] || '<svg viewBox="0 0 3 2"><rect width="3" height="2" fill="#aaa"/></svg>';
+  return wrap;
+}
+
+// ══════════════════════════════════════════
+// OCEAN CANVAS
+// ══════════════════════════════════════════
+const canvas = document.getElementById('ocean-canvas');
+const ctx = canvas.getContext('2d');
+let W, H;
+const bubbles = [], fish = [];
+
+function resizeCanvas(){ W = canvas.width = innerWidth; H = canvas.height = innerHeight; }
+resizeCanvas(); window.addEventListener('resize', resizeCanvas);
+
+for(let i=0;i<28;i++) bubbles.push({x:Math.random()*2000,y:Math.random()*1000,r:Math.random()*4+1.5,speed:Math.random()*.4+.15,op:Math.random()*.35+.1});
+for(let i=0;i<7;i++) fish.push({x:Math.random()*2000-200,y:Math.random()*600+80,speed:Math.random()*.5+.2,dir:Math.random()>.5?1:-1,size:Math.random()*6+5,op:Math.random()*.18+.05});
+
+function drawOcean(){
+  ctx.clearRect(0,0,W,H);
+  const t = Date.now()/4000;
+  for(let i=0;i<5;i++){
+    ctx.beginPath(); ctx.moveTo(0,H*.3+i*H*.12);
+    for(let x=0;x<=W;x+=10) ctx.lineTo(x,H*.3+i*H*.12+Math.sin(x/180+t+i)*8);
+    ctx.strokeStyle=`rgba(41,182,246,${.04-i*.005})`; ctx.lineWidth=1.5; ctx.stroke();
+  }
+  bubbles.forEach(b=>{ b.y-=b.speed; if(b.y<-10){b.y=H+10;b.x=Math.random()*W;} ctx.beginPath();ctx.arc(b.x,b.y,b.r,0,Math.PI*2);ctx.strokeStyle=`rgba(255,255,255,${b.op})`;ctx.lineWidth=1;ctx.stroke(); });
+  fish.forEach(f=>{
+    f.x+=f.speed*f.dir; if(f.x>W+50)f.x=-50; if(f.x<-50)f.x=W+50;
+    ctx.save(); ctx.translate(f.x,f.y+Math.sin(Date.now()/1200+f.x)*3); ctx.scale(f.dir,1);
+    ctx.beginPath(); ctx.ellipse(0,0,f.size,f.size/2,0,0,Math.PI*2);
+    ctx.fillStyle=`rgba(41,182,246,${f.op})`; ctx.fill();
+    ctx.beginPath(); ctx.moveTo(-f.size,0);ctx.lineTo(-f.size*1.6,f.size/2);ctx.lineTo(-f.size*1.6,-f.size/2);ctx.closePath();ctx.fill();
+    ctx.restore();
+  });
+  requestAnimationFrame(drawOcean);
+}
+drawOcean();
+
+// ══════════════════════════════════════════
+// AUDIO ENGINE — LOUD & CLEAR
+// ══════════════════════════════════════════
+let aCtx = null, musicMuted = false, musicStarted = false;
+let musicNodes = [];
+
+function getACtx(){ if(!aCtx) aCtx = new(window.AudioContext||window.webkitAudioContext)(); return aCtx; }
+
+function playSound(type){
+  if(musicMuted) return;
+  try {
+    const ac = getACtx();
+    if(ac.state==='suspended') ac.resume();
+
+    if(type==='correct'){
+      // Big happy chord: C5 E5 G5 C6
+      [[523,0],[659,.1],[784,.2],[1047,.3]].forEach(([f,d])=>{
+        const o=ac.createOscillator(), g=ac.createGain(), dist=ac.createWaveShaper();
+        o.type='sine'; o.frequency.value=f;
+        g.gain.setValueAtTime(0,ac.currentTime+d); g.gain.linearRampToValueAtTime(.45,ac.currentTime+d+.03);
+        g.gain.exponentialRampToValueAtTime(.001,ac.currentTime+d+.55);
+        o.connect(g); g.connect(ac.destination);
+        o.start(ac.currentTime+d); o.stop(ac.currentTime+d+.6);
+      });
+      // tambourine click
+      const buf=ac.createBuffer(1,ac.sampleRate*.08,ac.sampleRate);
+      const arr=buf.getChannelData(0); for(let i=0;i<arr.length;i++) arr[i]=(Math.random()*2-1)*Math.exp(-i/(arr.length*.1));
+      const src=ac.createBufferSource(), gn=ac.createGain();
+      src.buffer=buf; gn.gain.value=.3; src.connect(gn); gn.connect(ac.destination); src.start();
+    }
+    else if(type==='wrong'){
+      // descending buzz
+      const o=ac.createOscillator(), g=ac.createGain();
+      o.type='sawtooth';
+      o.frequency.setValueAtTime(320,ac.currentTime);
+      o.frequency.exponentialRampToValueAtTime(100,ac.currentTime+.5);
+      g.gain.setValueAtTime(.5,ac.currentTime);
+      g.gain.exponentialRampToValueAtTime(.001,ac.currentTime+.55);
+      o.connect(g); g.connect(ac.destination); o.start(); o.stop(ac.currentTime+.6);
+      // low thud
+      const o2=ac.createOscillator(), g2=ac.createGain();
+      o2.type='sine'; o2.frequency.value=60;
+      g2.gain.setValueAtTime(.4,ac.currentTime); g2.gain.exponentialRampToValueAtTime(.001,ac.currentTime+.3);
+      o2.connect(g2); g2.connect(ac.destination); o2.start(); o2.stop(ac.currentTime+.35);
+    }
+    else if(type==='win'){
+      // Full fanfare
+      [[523,0],[659,.12],[784,.24],[1047,.36],[1319,.5],[1568,.65]].forEach(([f,d])=>{
+        const o=ac.createOscillator(),g=ac.createGain();
+        o.type='sine'; o.frequency.value=f;
+        g.gain.setValueAtTime(0,ac.currentTime+d); g.gain.linearRampToValueAtTime(.5,ac.currentTime+d+.06);
+        g.gain.exponentialRampToValueAtTime(.001,ac.currentTime+d+.7);
+        o.connect(g); g.connect(ac.destination);
+        o.start(ac.currentTime+d); o.stop(ac.currentTime+d+.75);
+      });
+      // drum roll end
+      const buf=ac.createBuffer(1,ac.sampleRate*.12,ac.sampleRate);
+      const arr=buf.getChannelData(0); for(let i=0;i<arr.length;i++) arr[i]=(Math.random()*2-1)*Math.exp(-i/(arr.length*.15));
+      const src=ac.createBufferSource(), gn=ac.createGain();
+      src.buffer=buf; gn.gain.value=.4; src.connect(gn); gn.connect(ac.destination); src.start(ac.currentTime+.7);
+    }
+    else if(type==='level'){
+      // level complete jingle
+      [[392,0],[523,.15],[659,.3],[784,.45],[1047,.6]].forEach(([f,d])=>{
+        const o=ac.createOscillator(),g=ac.createGain();
+        o.type='triangle'; o.frequency.value=f;
+        g.gain.setValueAtTime(0,ac.currentTime+d); g.gain.linearRampToValueAtTime(.4,ac.currentTime+d+.05);
+        g.gain.exponentialRampToValueAtTime(.001,ac.currentTime+d+.6);
+        o.connect(g); g.connect(ac.destination);
+        o.start(ac.currentTime+d); o.stop(ac.currentTime+d+.65);
+      });
+    }
+    else if(type==='tap'){
+      const o=ac.createOscillator(),g=ac.createGain();
+      o.type='sine'; o.frequency.value=1000;
+      g.gain.setValueAtTime(.25,ac.currentTime); g.gain.exponentialRampToValueAtTime(.001,ac.currentTime+.08);
+      o.connect(g); g.connect(ac.destination); o.start(); o.stop(ac.currentTime+.1);
+    }
+    else if(type==='next'){
+      // swoosh between missions
+      const o=ac.createOscillator(),g=ac.createGain();
+      o.type='sine'; o.frequency.setValueAtTime(400,ac.currentTime); o.frequency.exponentialRampToValueAtTime(800,ac.currentTime+.25);
+      g.gain.setValueAtTime(.3,ac.currentTime); g.gain.exponentialRampToValueAtTime(.001,ac.currentTime+.3);
+      o.connect(g); g.connect(ac.destination); o.start(); o.stop(ac.currentTime+.32);
+    }
+  } catch(e){}
+}
+
+function startOceanMusic(){
+  if(musicMuted||musicStarted) return;
+  musicStarted=true;
+  try{
+    const ac=getACtx();
+    // drone
+    const d=ac.createOscillator(),dg=ac.createGain();
+    d.frequency.value=55; d.type='sine'; dg.gain.value=.06;
+    d.connect(dg); dg.connect(ac.destination); d.start();
+    // melody with LFO
+    const lfo=ac.createOscillator(),lfog=ac.createGain();
+    lfo.frequency.value=.08; lfog.gain.value=18; lfo.connect(lfog);
+    const m=ac.createOscillator(),mg=ac.createGain();
+    m.type='sine'; m.frequency.value=220; mg.gain.value=.04;
+    lfog.connect(m.frequency); m.connect(mg); mg.connect(ac.destination); m.start(); lfo.start();
+    musicNodes=[d,m,lfo];
+  }catch(e){}
+}
+
+function toggleMusic(){
+  musicMuted=!musicMuted;
+  const btn=document.getElementById('music-btn');
+  btn.textContent=musicMuted?'🔇':'🎵';
+  btn.classList.toggle('muted',musicMuted);
+  if(!musicMuted&&!musicStarted) startOceanMusic();
+}
+
+// ══════════════════════════════════════════
+// CONFETTI
+// ══════════════════════════════════════════
+function launchConfetti(n=70){
+  const c=document.getElementById('confetti-container'); c.innerHTML='';
+  const cols=['#ffc107','#69f0ae','#00e5ff','#ff6b6b','#ce93d8','#fff176'];
+  for(let i=0;i<n;i++){
+    const p=document.createElement('div'); p.className='conf-piece';
+    const col=cols[Math.floor(Math.random()*cols.length)];
+    const s=Math.random()*9+6;
+    p.style.cssText=`left:${Math.random()*100}%;width:${s}px;height:${s}px;background:${col};border-radius:${Math.random()>.5?'50%':'2px'};animation-duration:${Math.random()*2+1.5}s;animation-delay:${Math.random()*.8}s;`;
+    c.appendChild(p); setTimeout(()=>p.remove(),4500);
+  }
+}
+
+// ══════════════════════════════════════════
+// GAME DATA
+// Key rules:
+//  - type 'choice': scene shows CONTEXT, not the answer object
+//  - type 'dnd': items have no visible label of the target names
+//  - flag questions: opts show flag SVGs + country name IN THE OPTION, 
+//    but the question asks "whose flag is this?" showing flag, options are country names
+// ══════════════════════════════════════════
+const DATA = {
+  1:{name:"Nivel 1",age:"1-2 años",missions:[
+    {
+      type:'choice',
+      scene:'🌅', sceneLabel:'El cielo al amanecer',
+      q:'🐬 ¡Mira el sol! ¿De qué color es el sol?',
+      hint:'¡Piensa en cuando el sol brilla fuerte al mediodía!',
+      opts:[
+        {emoji:'🔵',label:'Azul'},
+        {emoji:'🔴',label:'Rojo'},
+        {emoji:'🟡',label:'Amarillo'},
+        {emoji:'🟢',label:'Verde'}
+      ],
+      c:2,
+      tip:'¡El sol es amarillo brillante ☀️ y nos da luz y calor cada día!',
+      fact:'¡El sol está tan lejos que su luz tarda 8 minutos en llegar a nosotros! Es gigantesco 🌞'
+    },
+    {
+      type:'choice',
+      scene:'🌿',sceneLabel:'Un parque hermoso',
+      q:'🐬 ¡Blu pasea por el parque! ¿De qué color son las plantas y el pasto?',
+      hint:'¡Es el mismo color que las hojas de los árboles!',
+      opts:[
+        {emoji:'🔴',label:'Rojo'},
+        {emoji:'🟢',label:'Verde'},
+        {emoji:'🟡',label:'Amarillo'},
+        {emoji:'🔵',label:'Azul'}
+      ],
+      c:1,
+      tip:'¡Las plantas son verdes gracias a la clorofila! Eso les da ese color especial 🌿',
+      fact:'¡La clorofila captura la energía del sol para que las plantas crezcan! Sin ella no habría vida 🌍'
+    },
+    {
+      type:'dnd',
+      scene:'🧸',sceneLabel:'Nuestro cuerpo',
+      q:'🐬 ¡Une cada sentido con la parte del cuerpo que lo usa!',
+      hint:'Arrastra cada imagen hacia donde corresponde',
+      dndItems:[
+        {id:'ver',emoji:'🖼️',label:'Ver'},
+        {id:'oir',emoji:'🎵',label:'Oír'},
+        {id:'oler',emoji:'🌸',label:'Oler'},
+      ],
+      dndTargets:[
+        {id:'tgt_ojos',icon:'👁️',label:'?',correct:'ver'},
+        {id:'tgt_oreja',icon:'👂',label:'?',correct:'oir'},
+        {id:'tgt_nariz',icon:'👃',label:'?',correct:'oler'},
+      ],
+      tip:'¡Con los ojos vemos, con las orejas oímos, con la nariz olemos! Tu cuerpo es increíble.',
+      fact:'¡Los delfines como Blu usan sonido para "ver" bajo el agua — se llama ecolocalización! 🐬'
+    },
+    {
+      type:'choice',
+      scene:'🌌',sceneLabel:'La noche estrellada',
+      q:'🐬 ¿Cuándo podemos ver las estrellas en el cielo?',
+      hint:'¿Cuándo sale la luna? ¿De día o de noche?',
+      opts:[
+        {emoji:'☀️',label:'De día'},
+        {emoji:'🌤️',label:'Al amanecer'},
+        {emoji:'🌧️',label:'Cuando llueve'},
+        {emoji:'🌙',label:'De noche'}
+      ],
+      c:3,
+      tip:'¡Las estrellas están siempre, pero solo las vemos de noche porque el sol es muy brillante de día! 🌟',
+      fact:'¡Hay más estrellas en el universo que granos de arena en todas las playas del mundo juntas! 🌌'
+    },
+    {
+      type:'choice',
+      scene:'🐄',sceneLabel:'La granja de animales',
+      q:'🐬 ¡Blu visita la granja! ¿Qué animal nos da la leche que tomamos?',
+      hint:'¡Es un animal grande con manchas blancas y negras!',
+      opts:[
+        {emoji:'🐔',label:'La gallina'},
+        {emoji:'🐷',label:'El cerdo'},
+        {emoji:'🐑',label:'La oveja'},
+        {emoji:'🐄',label:'La vaca'}
+      ],
+      c:3,
+      tip:'¡La vaca nos da la leche! Con ella hacemos queso, yogur y mantequilla 🥛',
+      fact:'¡Una vaca puede producir hasta 30 litros de leche al día! Eso son muchos vasos 🥛'
+    },
+    {
+      type:'choice',
+      scene:'🌈',sceneLabel:'Después de la lluvia',
+      q:'🐬 ¡Mira el cielo después de la lluvia! ¿Cuántos colores tiene el arco iris?',
+      hint:'¡Cuenta: rojo, naranja, amarillo, verde, azul, índigo y violeta!',
+      opts:[
+        {emoji:'3️⃣',label:'Tres'},
+        {emoji:'5️⃣',label:'Cinco'},
+        {emoji:'7️⃣',label:'Siete'},
+        {emoji:'9️⃣',label:'Nueve'}
+      ],
+      c:2,
+      tip:'¡El arco iris tiene exactamente 7 colores! Son los mismos colores que forman la luz del sol 🌈',
+      fact:'¡Cada gota de lluvia actúa como un pequeño prisma que separa la luz del sol en sus colores! ✨'
+    }
+  ]},
+  2:{name:"Nivel 2",age:"3-4 años",missions:[
+    {
+      type:'dnd',
+      scene:'🏙️',sceneLabel:'Los transportes del mundo',
+      q:'🐬 ¡Arrastra cada vehículo al lugar donde se mueve!',
+      hint:'Piensa: ¿por dónde viaja cada uno?',
+      dndItems:[
+        {id:'avion',emoji:'✈️',label:'Avión'},
+        {id:'barco',emoji:'🚢',label:'Barco'},
+        {id:'auto',emoji:'🚗',label:'Auto'},
+      ],
+      dndTargets:[
+        {id:'tgt_aire',icon:'☁️',label:'?',correct:'avion'},
+        {id:'tgt_agua',icon:'🌊',label:'?',correct:'barco'},
+        {id:'tgt_tierra',icon:'🛤️',label:'?',correct:'auto'},
+      ],
+      tip:'¡El avión vuela por el aire, el barco navega en el agua y el auto rueda por la tierra!',
+      fact:'¡Los aviones vuelan tan alto que puedes ver las nubes desde arriba por su ventanilla! ✈️'
+    },
+    {
+      type:'choice',
+      scene:'🏟️',sceneLabel:'El estadio lleno de gente',
+      q:'🐬 En el estadio, ¿qué deporte se juega pateando la pelota con los pies para meterla en un arco?',
+      hint:'¡Es el deporte más popular de Colombia y del mundo entero!',
+      opts:[
+        {emoji:'🏀',label:'Baloncesto'},
+        {emoji:'⚾',label:'Béisbol'},
+        {emoji:'⚽',label:'Fútbol'},
+        {emoji:'🎾',label:'Tenis'}
+      ],
+      c:2,
+      tip:'¡El fútbol se juega con los pies y hay que meter la pelota en el arco contrario ⚽!',
+      fact:'¡Más de 4 mil millones de personas en el mundo aman el fútbol! Es el deporte más popular 🌍'
+    },
+    {
+      type:'choice',
+      scene:'📐',sceneLabel:'El mundo de las figuras',
+      q:'🐬 ¿Qué figura tiene exactamente 3 lados y 3 esquinas? ¡Piénsalo bien!',
+      hint:'¡Tiene la misma forma que una rodaja de pizza o una montaña!',
+      opts:[
+        {emoji:'⬛',label:'Cuadrado\n4 lados'},
+        {emoji:'🔺',label:'Triángulo\n3 lados'},
+        {emoji:'⭕',label:'Círculo\nsin lados'},
+        {emoji:'▬',label:'Rectángulo\n4 lados'}
+      ],
+      c:1,
+      tip:'¡El triángulo tiene 3 lados y 3 ángulos! Míralo, tiene forma de pico de montaña ⛰️',
+      fact:'¡Las pirámides de Egipto tienen forma de triángulo y se construyeron hace más de 4,500 años! 🔺'
+    },
+    {
+      type:'dnd',
+      scene:'🌍',sceneLabel:'Los animales del planeta',
+      q:'🐬 ¡Une cada animal con el lugar donde vive naturalmente!',
+      hint:'Piensa dónde se siente feliz cada uno',
+      dndItems:[
+        {id:'pez',emoji:'🐟',label:'Pez'},
+        {id:'aguila',emoji:'🦅',label:'Águila'},
+        {id:'oso',emoji:'🐻',label:'Oso'},
+      ],
+      dndTargets:[
+        {id:'tgt_rio',icon:'🏞️',label:'?',correct:'pez'},
+        {id:'tgt_cielo',icon:'☁️',label:'?',correct:'aguila'},
+        {id:'tgt_bosque',icon:'🌲',label:'?',correct:'oso'},
+      ],
+      tip:'¡Los peces viven en el agua, las águilas vuelan en el cielo y los osos viven en el bosque!',
+      fact:'¡El oso pardo puede correr hasta 50 km/h! Tan rápido como un caballo 🐻'
+    },
+    {
+      type:'choice',
+      scene:'🎭',sceneLabel:'Las emociones de los amigos',
+      q:'🐬 ¡Blu acaba de ganar una carrera! ¿Qué siente cuando algo le sale muy bien?',
+      hint:'¿Cómo te sientes tú cuando ganas o haces algo bien?',
+      opts:[
+        {emoji:'😢',label:'Tristeza'},
+        {emoji:'😠',label:'Enojo'},
+        {emoji:'😊',label:'Alegría'},
+        {emoji:'😨',label:'Miedo'}
+      ],
+      c:2,
+      tip:'¡Cuando algo sale bien sentimos alegría y felicidad! Es el mejor sentimiento 😊',
+      fact:'¡Sonreír es contagioso! Tu cerebro empieza a sentirse mejor cuando ves sonreír a alguien 😊'
+    },
+    {
+      type:'choice',
+      scene:'🍂',sceneLabel:'El parque en otoño',
+      q:'🐬 Las hojas del parque se volvieron naranja y rojo... ¿En qué estación del año estamos?',
+      hint:'¡Las hojas cambian de color antes de caer al suelo!',
+      opts:[
+        {emoji:'🌸',label:'Primavera'},
+        {emoji:'☀️',label:'Verano'},
+        {emoji:'🍂',label:'Otoño'},
+        {emoji:'❄️',label:'Invierno'}
+      ],
+      c:2,
+      tip:'¡En otoño las hojas se vuelven naranjas y rojas y caen al suelo! 🍂',
+      fact:'¡Los árboles pierden sus hojas en otoño para ahorrar energía durante el frío invierno! 🌳'
+    }
+  ]},
+  3:{name:"Nivel 3",age:"5-6 años",missions:[
+    {
+      // FLAG QUESTION: show the flag image in the scene, ask which country it belongs to
+      // options show country names only
+      type:'flag_id',
+      flagCode:'CO',
+      sceneLabel:'¿De quién es esta bandera?',
+      q:'🐬 Blu encontró esta bandera. ¿A qué país pertenece?',
+      hint:'¡Tiene tres franjas: amarillo arriba, azul en el medio y rojo abajo!',
+      opts:[
+        {label:'Ecuador'},
+        {label:'Venezuela'},
+        {label:'Colombia'},
+        {label:'Perú'}
+      ],
+      c:2,
+      tip:'¡Es la bandera de Colombia! Amarillo = riqueza, azul = mares y cielos, rojo = valentía 🇨🇴',
+      fact:'¡Colombia es el único país de Sudamérica con costas en el Pacífico Y en el Atlántico! 🌊'
+    },
+    {
+      type:'dnd',
+      scene:'🗣️',sceneLabel:'Inglés con Blu',
+      q:'🐬 ¡Arrastra cada imagen a su palabra en inglés!',
+      hint:'Sol, Luna y Mar tienen palabras diferentes en inglés',
+      dndItems:[
+        {id:'sol_item',emoji:'☀️',label:'Sol'},
+        {id:'luna_item',emoji:'🌙',label:'Luna'},
+        {id:'mar_item',emoji:'🌊',label:'Mar'},
+      ],
+      dndTargets:[
+        {id:'tgt_sun',icon:'🔤',label:'SUN',correct:'sol_item'},
+        {id:'tgt_moon',icon:'🔤',label:'MOON',correct:'luna_item'},
+        {id:'tgt_sea',icon:'🔤',label:'SEA',correct:'mar_item'},
+      ],
+      tip:'¡En inglés: Sol = SUN, Luna = MOON, Mar = SEA! ¡Repítelos en voz alta!',
+      fact:'¡El inglés tiene más de 170,000 palabras pero con solo 1,000 puedes hablar sobre casi todo! 🌍'
+    },
+    {
+      // FLAG QUESTION
+      type:'flag_id',
+      flagCode:'BR',
+      sceneLabel:'¿De quién es esta bandera?',
+      q:'🐬 ¡Esta bandera tiene verde, amarillo y azul! ¿A qué país pertenece?',
+      hint:'¡Es el país más grande de toda América del Sur!',
+      opts:[
+        {label:'Bolivia'},
+        {label:'Brasil'},
+        {label:'Argentina'},
+        {label:'Uruguay'}
+      ],
+      c:1,
+      tip:'¡Es la bandera de Brasil! El verde es la selva, el amarillo el oro y el azul el cielo 🇧🇷',
+      fact:'¡Brasil tiene la selva amazónica más grande del mundo, el pulmón del planeta! 🌳'
+    },
+    {
+      type:'choice',
+      scene:'💧',sceneLabel:'Elementos del mundo',
+      q:'🐬 Blu tiene sed después de nadar. En inglés, ¿cómo se dice "agua"?',
+      hint:'¡Es lo que bebemos todos los días para vivir!',
+      opts:[
+        {emoji:'🔥',label:'Fire'},
+        {emoji:'💧',label:'Water'},
+        {emoji:'🌿',label:'Leaf'},
+        {emoji:'🌬️',label:'Wind'}
+      ],
+      c:1,
+      tip:'¡"Agua" en inglés es WATER! Cuando tengas sed di: "I want water" = Quiero agua 💧',
+      fact:'¡El cuerpo humano es 60% agua! Por eso es tan importante tomar agua todos los días 💧'
+    },
+    {
+      type:'dnd',
+      scene:'🌐',sceneLabel:'Las banderas del mundo',
+      q:'🐬 ¡Une cada bandera con su continente correcto!',
+      hint:'Piensa en qué parte del mapa está cada país',
+      dndItems:[
+        {id:'es_item',flagCode:'ES',label:'España'},
+        {id:'jp_item',flagCode:'JP',label:'Japón'},
+        {id:'ca_item',flagCode:'CA',label:'Canadá'},
+      ],
+      dndTargets:[
+        {id:'tgt_europa',icon:'🏰',label:'Europa',correct:'es_item'},
+        {id:'tgt_asia',icon:'🏯',label:'Asia',correct:'jp_item'},
+        {id:'tgt_namr',icon:'🏔️',label:'N. América',correct:'ca_item'},
+      ],
+      tip:'¡España está en Europa, Japón en Asia y Canadá en Norteamérica!',
+      fact:'¡Hay 195 países en el mundo, cada uno con su propia bandera y cultura única! 🌍'
+    },
+    {
+      // FLAG QUESTION — show JP flag, ask what country
+      type:'flag_id',
+      flagCode:'JP',
+      sceneLabel:'¿De quién es esta bandera?',
+      q:'🐬 Esta bandera tiene un círculo rojo sobre fondo blanco. ¿Qué país es?',
+      hint:'¡Este país es famoso por sus samuráis, el anime y el sushi!',
+      opts:[
+        {label:'China'},
+        {label:'Corea'},
+        {label:'Japón'},
+        {label:'Vietnam'}
+      ],
+      c:2,
+      tip:'¡Es la bandera de Japón! El círculo rojo representa el sol naciente ☀️',
+      fact:'¡Japón está formado por más de 6,800 islas! Es un archipiélago en el océano Pacífico 🗾'
+    }
+  ]}
+};
+
+// ══════════════════════════════════════════
+// GAME STATE
+// ══════════════════════════════════════════
+let curLvl=1, curMission=0, score=0, lives=3, answered=false;
+let correctCount=0, totalScore=0;
+let dragItem=null, dndState={};
+
+function showScreen(id){ document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active')); document.getElementById(id).classList.add('active'); }
+function showLevelSelect(){ showScreen('level-select'); }
+function restartGame(){ totalScore=0; showScreen('level-select'); }
+
+function startLevel(l){
+  curLvl=l; curMission=0; score=0; lives=3; answered=false; correctCount=0;
+  updateHearts();
+  if(!musicMuted&&!musicStarted) startOceanMusic();
+  showMission();
+}
+
+function updateHearts(){
+  for(let i=1;i<=3;i++) document.getElementById('h'+i).classList.toggle('lost',i>lives);
+}
+
+// ══════════════════════════════════════════
+// SHOW MISSION
+// ══════════════════════════════════════════
+function showMission(){
+  showScreen('game-screen');
+  answered=false; dndState={};
+  const lvl=DATA[curLvl], m=lvl.missions[curMission], total=lvl.missions.length;
+
+  document.getElementById('lvl-pill').textContent=lvl.name+' · Misión '+(curMission+1)+'/'+total;
+  document.getElementById('score-pill').textContent='⭐ '+score+' pts';
+  document.getElementById('prog-fill').style.width=((curMission/total)*100)+'%';
+  document.getElementById('blu-fb').className='blu-feedback';
+  document.getElementById('touch-hint').textContent='';
+
+  // Scene image
+  const imgArea=document.getElementById('q-img-area');
+  if(m.type==='flag_id'){
+    // Show the flag large in the scene
+    imgArea.innerHTML='';
+    const wrap=document.createElement('div');
+    wrap.style.cssText='display:flex;align-items:center;justify-content:center;width:100%;height:100%;';
+    const flagWrap=document.createElement('div');
+    flagWrap.style.cssText='width:180px;height:110px;border-radius:12px;overflow:hidden;box-shadow:0 8px 32px rgba(0,0,0,.4);border:3px solid rgba(255,255,255,.6);';
+    flagWrap.innerHTML=FLAGS[m.flagCode]||'';
+    wrap.appendChild(flagWrap);
+    imgArea.appendChild(wrap);
+    const lbl=document.createElement('div'); lbl.className='img-label'; lbl.textContent=m.sceneLabel;
+    imgArea.appendChild(lbl);
+  } else {
+    imgArea.innerHTML=`<span class="scene-emoji">${m.scene}</span><div class="img-label">${m.sceneLabel}</div>`;
+  }
+
+  // Question & type
+  document.getElementById('q-type').textContent=m.type==='dnd'?'🖱️ Arrastra y suelta':m.type==='flag_id'?'🚩 Identifica la bandera':'❓ Pregunta';
+  document.getElementById('q-text').textContent=m.q;
+
+  // Hint
+  const hEl=document.getElementById('blu-hint');
+  if(m.hint){ hEl.style.display='flex'; document.getElementById('blu-hint-text').textContent=m.hint; }
+  else hEl.style.display='none';
+
+  // Render question type
+  const optsDiv=document.getElementById('opts');
+  const dndDiv=document.getElementById('dnd-area');
+  optsDiv.style.display='none'; dndDiv.style.display='none';
+
+  if(m.type==='choice'){ optsDiv.style.display='grid'; renderChoices(m); }
+  else if(m.type==='flag_id'){ optsDiv.style.display='grid'; renderFlagId(m); }
+  else if(m.type==='dnd'){ dndDiv.style.display='block'; renderDnD(m); }
+}
+
+// ── CHOICE ──
+function renderChoices(m){
+  const og=document.getElementById('opts'); og.innerHTML='';
+  m.opts.forEach((op,i)=>{
+    const b=document.createElement('button'); b.className='opt-btn';
+    b.innerHTML=`<span class="opt-emoji">${op.emoji}</span><span class="opt-label">${op.label}</span>`;
+    b.onclick=()=>pickChoice(i,m.c,b,m);
+    og.appendChild(b);
+  });
+}
+
+// ── FLAG IDENTIFICATION ──
+// Shows country NAMES as options (no flag in the option), flag is in the scene image
+function renderFlagId(m){
+  const og=document.getElementById('opts'); og.innerHTML='';
+  og.style.gridTemplateColumns='1fr 1fr';
+  m.opts.forEach((op,i)=>{
+    const b=document.createElement('button'); b.className='opt-btn';
+    b.style.cssText='font-size:16px;font-weight:900;padding:18px 10px;';
+    b.textContent=op.label;
+    b.onclick=()=>pickChoice(i,m.c,b,m);
+    og.appendChild(b);
+  });
+}
+
+function pickChoice(sel,correct,btn,m){
+  if(answered)return; answered=true;
+  playSound('tap');
+  const all=document.querySelectorAll('.opt-btn');
+  all.forEach(b=>b.disabled=true);
+  if(sel===correct){
+    btn.classList.add('correct');
+    showFeedback(true,'¡Dato curioso de Blu!',m.fact);
+    score+=10; correctCount++;
+    setTimeout(()=>playSound('correct'),50);
+  } else {
+    btn.classList.add('wrong');
+    all[correct].classList.add('correct');
+    showFeedback(false,'Blu te da un consejo:',m.tip);
+    lives=Math.max(0,lives-1); updateHearts();
+    setTimeout(()=>playSound('wrong'),50);
+  }
+  document.getElementById('score-pill').textContent='⭐ '+score+' pts';
+  scheduleNext();
+}
+
+// ── DnD ──
+function renderDnD(m){
+  const div=document.getElementById('dnd-area'); div.innerHTML='';
+
+  // Items row
+  const ir=document.createElement('div'); ir.className='dnd-items-row'; ir.id='dnd-items';
+  m.dndItems.forEach(item=>{
+    const el=document.createElement('div'); el.className='dnd-item';
+    el.id='item-'+item.id; el.draggable=true; el.dataset.id=item.id;
+
+    if(item.flagCode){
+      const fw=document.createElement('div');
+      fw.style.cssText='width:48px;height:32px;border-radius:5px;overflow:hidden;flex-shrink:0;box-shadow:0 1px 4px rgba(0,0,0,.2);';
+      fw.innerHTML=FLAGS[item.flagCode]||''; el.appendChild(fw);
+    } else {
+      const em=document.createElement('span'); em.className='di-emoji'; em.textContent=item.emoji; el.appendChild(em);
+    }
+    const lbl=document.createElement('span'); lbl.textContent=item.label; el.appendChild(lbl);
+
+    // Desktop drag
+    el.addEventListener('dragstart',e=>{ dragItem=item.id; el.classList.add('dragging'); e.dataTransfer.effectAllowed='move'; });
+    el.addEventListener('dragend',()=>el.classList.remove('dragging'));
+    // Touch
+    el.addEventListener('touchstart',()=>{ dragItem=item.id; el.classList.add('dragging'); },{passive:true});
+    el.addEventListener('touchend',e=>{
+      el.classList.remove('dragging');
+      const t=e.changedTouches[0];
+      const tgt=document.elementFromPoint(t.clientX,t.clientY);
+      if(tgt){ const dz=tgt.closest('.dnd-target'); if(dz) dropOnTarget(dz.dataset.targetId,m); }
+      dragItem=null;
+    });
+    ir.appendChild(el);
+  });
+  div.appendChild(ir);
+
+  // Targets row — show only icon, label hidden until drop
+  const tr=document.createElement('div'); tr.className='dnd-targets';
+  m.dndTargets.forEach(target=>{
+    const el=document.createElement('div'); el.className='dnd-target'; el.dataset.targetId=target.id;
+    el.innerHTML=`<span class="dt-icon">${target.icon}</span><span class="dt-label" id="dtlbl-${target.id}">${target.label}</span><span class="dt-placed" id="placed-${target.id}"></span>`;
+    el.addEventListener('dragover',e=>{e.preventDefault();el.classList.add('drag-over');});
+    el.addEventListener('dragleave',()=>el.classList.remove('drag-over'));
+    el.addEventListener('drop',e=>{e.preventDefault();el.classList.remove('drag-over');dropOnTarget(target.id,m);});
+    tr.appendChild(el);
+  });
+  div.appendChild(tr);
+
+  document.getElementById('touch-hint').textContent='📱 Toca y arrastra hasta su casilla';
+}
+
+function dropOnTarget(targetId,m){
+  if(answered||!dragItem)return;
+  const target=m.dndTargets.find(t=>t.id===targetId);
+  if(!target||dndState[targetId])return;
+  const item=m.dndItems.find(i=>i.id===dragItem);
+  const targetEl=document.querySelector(`[data-target-id="${targetId}"]`);
+  const placedEl=document.getElementById('placed-'+targetId);
+  const itemEl=document.getElementById('item-'+dragItem);
+
+  if(target.correct===dragItem){
+    targetEl.classList.add('correct-drop');
+    if(placedEl) placedEl.textContent=item.emoji||'✓';
+    if(itemEl) itemEl.classList.add('placed');
+    dndState[targetId]=dragItem;
+    playSound('tap');
+    const allDone=m.dndTargets.every(t=>dndState[t.id]);
+    if(allDone){
+      answered=true; score+=10; correctCount++;
+      showFeedback(true,'¡Dato curioso de Blu!',m.fact);
+      document.getElementById('score-pill').textContent='⭐ '+score+' pts';
+      setTimeout(()=>playSound('correct'),80);
+      scheduleNext();
+    }
+  } else {
+    targetEl.classList.add('wrong-drop');
+    lives=Math.max(0,lives-1); updateHearts();
+    setTimeout(()=>playSound('wrong'),50);
+    setTimeout(()=>targetEl.classList.remove('wrong-drop'),700);
+    if(lives<=1) showFeedback(false,'Blu te da una pista:',m.tip);
+  }
+  dragItem=null;
+}
+
+// ── FEEDBACK ──
+function showFeedback(ok,label,text){
+  const fb=document.getElementById('blu-fb');
+  fb.className='blu-feedback show '+(ok?'fb-correct':'fb-wrong');
+  document.getElementById('fb-label').textContent=label;
+  document.getElementById('fb-text').textContent=text;
+}
+
+// ── NEXT MISSION ──
+function scheduleNext(){
+  setTimeout(()=>{
+    playSound('next');
+    curMission++;
+    if(curMission>=DATA[curLvl].missions.length) showLevelComplete();
+    else showMission();
+  },2600);
+}
+
+// ── LEVEL COMPLETE ──
+function showLevelComplete(){
+  totalScore+=score;
+  playSound('level');
+  launchConfetti(80);
+  showScreen('level-complete');
+  const max=DATA[curLvl].missions.length*10;
+  const pct=score/max;
+  const acc=Math.round((correctCount/DATA[curLvl].missions.length)*100);
+  document.getElementById('lc-title').textContent='¡'+DATA[curLvl].name+' superado!';
+  document.getElementById('lc-stars').textContent=pct>=0.8?'⭐⭐⭐':pct>=0.5?'⭐⭐':'⭐';
+  document.getElementById('stat-pts').textContent=score;
+  document.getElementById('stat-acc').textContent=acc+'%';
+  document.getElementById('lc-score').textContent='Obtuviste '+score+' de '+max+' puntos con Blu 🐬';
+  if(curLvl<3){
+    document.getElementById('btn-next').style.display='inline-block';
+    document.getElementById('btn-next').textContent='Siguiente nivel 🐬';
+    document.getElementById('btn-next').onclick=nextLevel;
+  } else {
+    document.getElementById('btn-next').style.display='inline-block';
+    document.getElementById('btn-next').textContent='Ver resultado final 🏆';
+    document.getElementById('btn-next').onclick=showFinalScreen;
+  }
+}
+
+function nextLevel(){
+  curLvl++; curMission=0; score=0; lives=3; answered=false; correctCount=0; updateHearts();
+  if(curLvl>3) showFinalScreen();
+  else showMission();
+}
+
+// ── FINAL SCREEN ──
+function showFinalScreen(){
+  playSound('win'); launchConfetti(130);
+  showScreen('final-screen');
+  document.getElementById('final-total-score').textContent='🏆 '+totalScore+' puntos totales';
+}
+</script>
+</body>
+</html>
